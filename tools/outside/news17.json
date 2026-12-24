@@ -1,0 +1,154 @@
+{
+ "gw": 17,
+ "read": "2026-12-24T22:15:00Z",
+ "items": [
+  {
+   "id": 411,
+   "who": "Enzo Maresca",
+   "say": "Says Haaland needs a rest at some point, without naming a game.",
+   "risk": 1
+  },
+  {
+   "id": 165,
+   "who": "Xabi Alonso",
+   "say": "Back and feeling fine, but a decision on starting may only come on Saturday.",
+   "risk": 1
+  },
+  {
+   "id": 183,
+   "who": "Frank Lampard",
+   "say": "Sore shoulder. Kept away from contact in training and will be assessed.",
+   "risk": 1
+  },
+  {
+   "id": 362,
+   "who": "Andoni Iraola",
+   "say": "One of Jacquet or Frimpong was ill in the last week. The report was not sure which.",
+   "risk": 1
+  }
+ ],
+ "src": [
+  [
+   "Fantasy Football Scout, 23 December",
+   "https://www.fantasyfootballscout.co.uk/2026/12/23/fpl-gameweek-17-team-news-wednesdays-live-injury-updates"
+  ]
+ ],
+ "experts": {
+  "n": 4,
+  "src": [
+   "The Scout Squad, Fantasy Football Scout",
+   "https://www.fantasyfootballscout.co.uk/2026/12/24/the-scout-squad-our-top-picks-for-fpl-gameweek-17-3"
+  ],
+  "date": "2026-12-24",
+  "picks": [
+   [
+    115,
+    4
+   ],
+   [
+    4,
+    4
+   ],
+   [
+    362,
+    4
+   ],
+   [
+    127,
+    4
+   ],
+   [
+    411,
+    4
+   ],
+   [
+    106,
+    4
+   ],
+   [
+    109,
+    3
+   ],
+   [
+    230,
+    3
+   ],
+   [
+    40,
+    3
+   ],
+   [
+    366,
+    3
+   ],
+   [
+    95,
+    3
+   ],
+   [
+    165,
+    3
+   ],
+   [
+    167,
+    3
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    226,
+    2
+   ],
+   [
+    496,
+    2
+   ],
+   [
+    88,
+    2
+   ],
+   [
+    87,
+    2
+   ],
+   [
+    426,
+    2
+   ],
+   [
+    346,
+    2
+   ],
+   [
+    249,
+    2
+   ],
+   [
+    26,
+    2
+   ],
+   [
+    15,
+    1
+   ],
+   [
+    124,
+    1
+   ],
+   [
+    480,
+    1
+   ],
+   [
+    154,
+    1
+   ],
+   [
+    597,
+    1
+   ]
+  ]
+ }
+}

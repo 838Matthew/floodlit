@@ -34,8 +34,26 @@ FL.moves=function(tab,sq,opt){ // opt: risk 0|1|2, hits 0|4|8, avoid [team ids],
  const best={};for(const s of [...singles].sort((a,b)=>b.q-a.q)){const k=s.out[0];(best[k]=best[k]||[]);const L=best[k];if(L.length<14||(s.cost<0&&L.filter(x=>x.cost<0).length<8))L.push(s);}
  const L=Object.values(best).flat();for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(a.out[0]==b.out[0]||a.in[0]==b.in[0]||a.q+b.q<1||a.cost+b.cost>sq.bank)continue;add([a.out[0],b.out[0]],[a.in[0],b.in[0]]);}
  done.sort((a,b)=>b.score-a.score);
- const pick=[],used=new Set();for(const m of done){if(m.score<-1.5&&pick.length)break;const key=m.in.reduce((x,y)=>tab[x].tot-0>tab[y].tot?x:y);if(m.in.some(i=>used.has(i))&&pick.length)continue;pick.push(m);m.in.forEach(i=>used.add(i));if(pick.length==3)break;}
+ const pick=[],used=new Set();for(const m of done){if(m.score<-1.5&&pick.length)break;if(m.gain-m.hit<=0)continue;const key=m.in.reduce((x,y)=>tab[x].tot-0>tab[y].tot?x:y);if(m.in.some(i=>used.has(i))&&pick.length)continue;pick.push(m);m.in.forEach(i=>used.add(i));if(pick.length==3)break;}
  const hold={hold:true,out:[],in:[],gain:0,score:0,hit:0,left:sq.bank};
  const top=pick[0];return(top&&top.score>=1.5?[...pick.slice(0,1),hold,...pick.slice(1)]:[hold,...pick]).slice(0,3);};
+// The best 15 money can buy for one week (k weeks from now), for the Free Hit. Pays for the eleven with a price on every pound,
+// then swaps players one at a time until nothing improves.
+FL.freehit=function(tab,k,budget,opt){
+ const ok=Object.values(tab).filter(p=>p.g[k]>0&&!opt.avoid.includes(p.team)&&!opt.not.includes(p.id)&&p.min>=60&&!opt.out.includes(p.id)),by=t=>ok.filter(p=>p.t==t);
+ const cheap={};for(const t of[1,2,3,4])cheap[t]=Object.values(tab).filter(p=>p.t==t&&!opt.avoid.includes(p.team)).sort((a,b)=>a.cost-b.cost||b.g[k]-a.g[k]).slice(0,12);
+ const XI={1:1},need={1:2,2:5,3:5,4:3};let best=null;
+ const full=(x)=>{ // add the cheapest legal bench
+  const c={},ids=new Set(x.map(p=>p.id));for(const p of x)c[p.team]=(c[p.team]||0)+1;const B=[];
+  for(const t of[1,2,3,4]){let n=need[t]-x.filter(p=>p.t==t).length;for(const p of cheap[t]){if(!n)break;if(ids.has(p.id)||(c[p.team]||0)>2)continue;ids.add(p.id);c[p.team]=(c[p.team]||0)+1;B.push(p);n--}if(n)return null}return B};
+ const cost=L=>sum(L,p=>p.cost),worth=x=>sum(x,p=>p.g[k])+Math.max(...x.map(p=>p.g[k]));
+ for(const [a,b,c] of FORM){const N={1:1,2:a,3:b,4:c};let lo=0,hi=.5,got=null;
+  for(let it=0;it<18;it++){const L=(lo+hi)/2,x=[],t={},n={1:0,2:0,3:0,4:0};for(const p of [...ok].sort((q,r)=>(r.g[k]-L*r.cost)-(q.g[k]-L*q.cost))){if(n[p.t]>=N[p.t]||(t[p.team]||0)>2)continue;x.push(p);n[p.t]++;t[p.team]=(t[p.team]||0)+1;if(x.length==11)break}
+   const B=x.length==11&&full(x);if(B&&cost(x)+cost(B)<=budget){hi=L;if(!got||worth(x)>worth(got))got=x}else lo=L}
+  if(!got)continue;
+  for(let again=true;again;){again=false;let top=worth(got),pick=null;for(let i=0;i<11;i++)for(const p of by(got[i].t)){if(got.includes(p))continue;const y=got.slice();y[i]=p;const w=worth(y);if(w<=top+1e-6||y.filter(q=>q.team==p.team).length>3)continue;const B=full(y);if(!B||cost(y)+cost(B)>budget)continue;top=w;pick=y}if(pick){got=pick;again=true}}
+  if(!best||worth(got)>best.total)best={total:worth(got),x:got}}
+ if(!best)return null;const x=best.x.sort((p,q)=>p.t-q.t||q.g[k]-p.g[k]),B=full(x);
+ return{total:best.total,ids:x.map(p=>p.id),bench:B.map(p=>p.id),cap:x.reduce((m,p)=>p.g[k]>m.g[k]?p:m).id,left:budget-cost(x)-cost(B)}};
 if(typeof module!="undefined")module.exports={FL};
 })(typeof module!="undefined"?{}:window);

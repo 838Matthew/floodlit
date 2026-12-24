@@ -18,6 +18,7 @@ if(fs.existsSync(__dirname+"/outside/market"+gw+".txt")){const cfgO=JSON.parse(f
 const m=FL.model(b,f,H,done,outside),tab=FL.table(b,f,m,gw,4),r2=x=>Math.round(x*100)/100;
 const ov=cfg.override&&cfg.override.after==done?cfg.override:null;
 const start=ov&&ov.start?ov.start:picks.picks.slice(0,11).map(p=>p.element);
+sq.made=ov?ov.moves.length:0;
 if(ov&&ov.cap){sq.cap=ov.cap;sq.vice=ov.vice;}
 const gap=(a,b)=>a.length!=b.length;
 // ---- checks against the official game: anything wrong stops the build
@@ -37,5 +38,6 @@ const players=b.elements.filter(e=>e.can_select!==false&&e.status!="u").map(e=>{
 const out={read:new Date(fs.statSync(__dirname+"/raw/bootstrap-static.json").mtimeMs).toISOString(),gw,deadline:next.deadline_time,deadlines:b.events.filter(e=>e.id>=gw).map(e=>[e.id,e.deadline_time]),
  chips:R(`entry_${cfg.entry}_history`).chips.map(c=>c.name),pd:((b.game_config||{}).settings||{}).price_change_deadlines||[],chipEnd:(b.chips.find(c=>c.name=="freehit"&&c.stop_event>=gw)||{}).stop_event,
  entry:cfg.entry,rank:hist.overall_rank,total:hist.total_points,sq,start,teams:Object.fromEntries(b.teams.map(t=>[t.short_name,t.name])),test:cfg.test,odds:outside?{cs:odds,read:JSON.parse(fs.readFileSync(__dirname+'/outside/read.json')).read,p:JSON.parse(fs.readFileSync(__dirname+'/outside/scorers'+gw+'.json'))}:null,avoid:b.teams.filter(t=>(cfg.avoid||[]).includes(t.short_name)).map(t=>t.id),seed:{watch:cfg.watch||[],keep:cfg.keep||[]},players};
+const NF=__dirname+"/outside/news"+gw+".json";if(fs.existsSync(NF))out.notes=JSON.parse(fs.readFileSync(NF));
 out.flags=out.read;const SITE=require("path").join(__dirname,"..","data.json");fs.writeFileSync(SITE,JSON.stringify(out));
 console.log("ok",players.length,"players",(fs.statSync(SITE).size/1024|0)+"KB","mismatched totals",mism,out.chipEnd,out.chips);
