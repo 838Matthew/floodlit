@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floodlit</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="A fantasy football companion set in an old English ground at night.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b120a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/192.png">
+<link rel="apple-touch-icon" href="icons/180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Floodlit">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+<main id="view" aria-live="polite"><p class="wait">Opening the turnstiles</p></main>
+<nav id="nav" aria-label="Main"><a href="#team" data-i="team"><svg viewBox="0 0 24 24" aria-hidden="true"></svg>Team</a><a href="#lineup" data-i="lineup"><svg viewBox="0 0 24 24" aria-hidden="true"></svg>Line-up</a><a href="#transfers" data-i="transfers"><svg viewBox="0 0 24 24" aria-hidden="true"></svg>Transfers</a><a href="#fitness" data-i="fitness"><svg viewBox="0 0 24 24" aria-hidden="true"></svg>Fitness</a><a href="#players" data-i="players"><svg viewBox="0 0 24 24" aria-hidden="true"></svg>Players</a></nav>
+</div>
+<div id="toast" role="status"></div>
+<script src="engine.js"></script><script src="squad.js"></script><script src="app.js"></script><script>if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js")</script>
+</body>
+</html>
