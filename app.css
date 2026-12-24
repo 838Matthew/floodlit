@@ -107,3 +107,7 @@ button.wk{width:100%;text-align:left}.wk .bar i{background:#87927a}.wk.on .bar i
 .wks{display:flex;gap:4px;height:170px}.wks div{flex:1;display:flex;flex-direction:column;align-items:center}.wks b{font:700 12.5px/1.2 var(--body);letter-spacing:-.03em;margin-bottom:3px}.wks span{position:relative;flex:1;width:100%;display:flex;align-items:flex-end}.wks i{width:100%;border-radius:2px 2px 0 0;background:#5f6b54}.wks .w{background:var(--good)}.wks u{position:absolute;left:-1px;right:-1px;height:2px;background:var(--chalk)}.wks small{font-size:12px;color:var(--soft);margin-top:4px}
 .r.stt>strong{min-width:92px;text-align:left;font-size:27px}ol{margin:18px 0 0;padding:0 0 0 22px}ol li{padding:5px 0 5px 4px}ol li:before{display:none}ol li::marker{color:var(--soft);font-weight:700}
 .btn.out{text-decoration:none!important}
+/* seven choices on the pitch */
+.show button{flex:1 1 auto;padding:0 3px;font-size:clamp(11.5px,3.25cqw,15px);letter-spacing:-.01em;white-space:nowrap}.show i{display:none}
+.three:has(div:nth-child(5)) strong{font-size:clamp(21px,6.4cqw,29px)}.three:has(div:nth-child(5)) div{padding-inline:2px}.three:has(div:nth-child(5)) span{font-size:clamp(12px,3.2cqw,14px)}
+.chances:not(.run)>*{grid-template-columns:1.45fr repeat(var(--n,4),1fr)}
