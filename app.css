@@ -111,3 +111,10 @@ button.wk{width:100%;text-align:left}.wk .bar i{background:#87927a}.wk.on .bar i
 .show button{flex:1 1 auto;padding:0 3px;font-size:clamp(11.5px,3.25cqw,15px);letter-spacing:-.01em;white-space:nowrap}.show i{display:none}
 .three:has(div:nth-child(5)) strong{font-size:clamp(21px,6.4cqw,29px)}.three:has(div:nth-child(5)) div{padding-inline:2px}.three:has(div:nth-child(5)) span{font-size:clamp(12px,3.2cqw,14px)}
 .chances:not(.run)>*{grid-template-columns:1.45fr repeat(var(--n,4),1fr)}
+/* fixtures: good, average, hard. Words or a key always go with the colour */
+:root{--fg:#4f8a35;--fm:#4b5348;--fh:#8a3a3f}
+.chances .good,.key3 .good:before,.tag u.good{background:var(--fg)}.chances .mid,.key3 .mid:before,.tag u.mid{background:var(--fm)}.chances .hard,.key3 .hard:before,.tag u.hard{background:var(--fh)}
+.next i.good{background:#a6d468}.next i.mid{background:#8f9888}.next i.hard{background:#c46a6c}.next+.key3 .good:before{background:#a6d468}.next+.key3 .mid:before{background:#8f9888}.next+.key3 .hard:before{background:#c46a6c}
+.key3{display:flex;gap:18px;margin:14px 0 0;font-size:14px;color:var(--soft)}.key3 span{display:flex;align-items:center;gap:7px}.key3 span:before{content:"";width:13px;height:13px;border-radius:3px}
+.tag u{text-decoration:none;display:inline-block;margin-top:2px;padding:.12em .42em .16em;border-radius:4px;font-size:.82em;text-shadow:none;color:#fff}
+.all b em{display:block;font:500 12px/1.2 var(--body);color:var(--soft)}

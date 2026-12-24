@@ -44,7 +44,7 @@ function model(boot,fixtures,H,upto,out){ // out: other forecasts, {goals:{gw:{t
   if(op2){if(op2.g)g=.5*g+.5*op2.g*r.p60*c;if(op2.a)a=.5*a+.5*op2.a*r.p60*c;}
   const cs=Math.exp(-lb),ty=e.element_type;
   const xp=r.p1*c+r.p60*c+g*GOAL[ty]+a*3+cs*r.p60*c*CS[ty]-(ty<3?lb*.42*m:0)+r.o*m;
-  return{gw:f.event,op,home,xp,score:1-Math.exp(-g),assist:1-Math.exp(-a),cs,dc:r.dc*c,min:r.min*c};}
+  return{gw:f.event,op,home,xp,la,lb,score:1-Math.exp(-g),assist:1-Math.exp(-a),cs,dc:r.dc*c,min:r.min*c};}
  return{T,avg,rate,proj,P,FX};}
 const avail=(e,near)=>{const c=e.chance_of_playing_next_round;if(e.status=='u'||e.status=='n')return 0;return c==null||c==100?1:near?c/100:Math.min(1,c/100+.4);};
 root.FL={rows,model,avail,sum};
