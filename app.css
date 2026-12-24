@@ -88,3 +88,5 @@ main.in .cols i{animation:rise .6s .12s var(--ease) both;transform-origin:bottom
 main.in[data-way=on]>section{animation:inR .42s var(--ease) both}main.in[data-way=back]>section{animation:inL .42s var(--ease) both}main.in[data-way=on]>.tabs,main.in[data-way=back]>.tabs{animation:none}@keyframes inR{from{opacity:0;transform:translateX(46px)}}@keyframes inL{from{opacity:0;transform:translateX(-46px)}}
 .pop{animation:pop .34s var(--ease)}@keyframes pop{from{opacity:0;transform:translateY(5px)}}::view-transition-group(mark){animation-duration:.36s;animation-timing-function:var(--ease)}
 a.r{text-decoration:none!important}
+.pills{margin-inline:-14cqw;flex-wrap:nowrap}.pill{padding:0 12px;white-space:nowrap}.pill .dot{width:9px;height:9px;border-radius:50%;background:var(--good);margin:0 1px 0 0}.pill .dot.old{background:var(--yel)}.r.log{align-items:flex-start;min-height:0;padding:12px 0}
+@media(max-width:380px){.pill{font-size:13px;padding:0 9px}.chk span{display:none}}
