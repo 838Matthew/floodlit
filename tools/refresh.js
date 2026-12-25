@@ -36,13 +36,31 @@ function card(was,now,b,ev,S){const old=(was&&was.cards)||[];if(!was||was.gw!=ev
  const k=JSON.parse(fs.readFileSync(RAW+`entry_${id}_event_${ev.id}_picks.json`)),P=Object.fromEntries(was.players.map(p=>[p.id,p])),L=k.picks.filter(p=>p.multiplier>0).map(p=>[p.element,P[p.element]?P[p.element].g[0]:0,S[p.element].total_points,p.multiplier]);
  const top=[...was.players].filter(p=>S[p.id]&&p.min>=45).sort((a,c)=>c.g[0]-a.g[0]),avg=L=>+(L.reduce((s,p)=>s+S[p.id].total_points,0)/(L.length||1)).toFixed(1);
  return[{gw:ev.id,you:k.entry_history.points-(k.entry_history.event_transfers_cost||0),avg:ev.average_entry_score,exp:+L.reduce((s,x)=>s+x[1]*x[3],0).toFixed(1),p:L,top:avg(top.slice(0,20)),all:avg(top)},...old].slice(0,22)}
-(async()=>{const was=await old("data.json")||JSON.parse(fs.readFileSync(OUT)),log=await old("log.json");if(log)fs.writeFileSync(LOG,JSON.stringify(log));if(was.read>JSON.parse(fs.readFileSync(OUT)).read)fs.writeFileSync(OUT,JSON.stringify(was));
- fs.mkdirSync(RAW,{recursive:true});const b=await get("bootstrap-static/","bootstrap-static");if(!b.elements||b.elements.length<300)throw Error("the player list looks wrong");
+// Everything is built first, then checked against a second reading of the official game. Only a copy that passes is kept.
+const {verify,buys,sellAt}=require("./verify.js"),cfg=JSON.parse(fs.readFileSync(__dirname+"/team.json"));
+async function again(d,done){const [b,f,picks,hist,transfers]=[await get("bootstrap-static/"),await get("fixtures/"),await get(`entry/${id}/event/${done}/picks/`),await get(`entry/${id}/history/`),await get(`entry/${id}/transfers/`)];return{b,f,picks,hist,transfers,override:cfg.override}}
+// the official facts about every player, put in last so they are seconds old when they are checked
+function factsIn(d,b){const E=Object.fromEntries(b.elements.map(e=>[e.id,e])),sn=Object.fromEntries(b.teams.map(t=>[t.id,t.short_name]));d.players=d.players.filter(p=>E[p.id]);
+  for(const p of d.players){const e=E[p.id],pr=(e.price_change_projections||[]).slice(0,3).map(x=>Math.round(+x.projected_percent));if(e.team!=p.tm)Object.assign(p,{tm:e.team,c:sn[e.team],fx:[],g:p.g.map(()=>0)}); // changed clubs mid-week: no forecast until the next full rebuild
+   Object.assign(p,{cost:e.now_cost,pts:e.total_points,own:+e.selected_by_percent,st:e.status,ch:e.chance_of_playing_next_round,news:e.news,na:e.news?e.news_added:null,yc:e.yellow_cards,rc:e.red_cards,pp:pr[0]||0,ps:pr})}
+  return E}
+async function make(was){
+ const b=await get("bootstrap-static/","bootstrap-static");if(!b.elements||b.elements.length<300)throw Error("the player list looks wrong");
  calendar(b);const next=b.events.find(e=>e.is_next),last=next&&b.events.find(e=>e.id==next.id-1);
  if(!next||!last||!last.finished||!last.data_checked){const d=JSON.parse(fs.readFileSync(OUT)),E=Object.fromEntries(b.elements.map(e=>[e.id,e]));
-  for(const p of d.players){const e=E[p.id];if(!e)continue;const pr=(e.price_change_projections||[]).slice(0,3).map(x=>Math.round(+x.projected_percent));Object.assign(p,{cost:e.now_cost,own:+e.selected_by_percent,st:e.status,ch:e.chance_of_playing_next_round,news:e.news,na:e.news?e.news_added:null,yc:e.yellow_cards,rc:e.red_cards,pp:pr[0]||0,ps:pr})}
-  await live(d,b,last,E);if(d.live&&d.live.gw==last.id){const S=Object.fromEntries((await get(`event/${last.id}/live/`)).elements.map(e=>[e.id,e.stats]));d.league=await league(d.league,last.id,S,1)}d.flags=new Date().toISOString();d.pd=((b.game_config||{}).settings||{}).price_change_deadlines||[];fs.writeFileSync(OUT,JSON.stringify(d));note({ok:1,play:1,ch:changes(was,d)});return console.log("gameweek in play: prices, injuries and cards updated")}
+  d.deadlines=b.events.filter(e=>e.id>=d.gw).map(e=>[e.id,e.deadline_time]);
+  await live(d,b,last,E);if(d.live&&d.live.gw==last.id){const S=Object.fromEntries((await get(`event/${last.id}/live/`)).elements.map(e=>[e.id,e.stats]));d.league=await league(d.league,last.id,S,1)}
+  const buy=buys(await get(`entry/${id}/transfers/`));const E2=factsIn(d,await get("bootstrap-static/"));for(const [,i,c] of cfg.override&&cfg.override.after==d.gw-1?cfg.override.moves:[])buy[i]=buy[i]??c;for(const i of new Set([...d.sq.ids,...(d.live?.picks||[]).map(x=>x[0])]))if(E2[i])d.sq.sell[i]=sellAt(E2[i],buy[i]);
+  d.flags=new Date().toISOString();d.pd=((b.game_config||{}).settings||{}).price_change_deadlines||[];return{d,play:1,done:d.gw-1}}
  const done=last.id;await get("fixtures/","fixtures");await get(`entry/${id}/history/`,`entry_${id}_history`);await get(`entry/${id}/transfers/`,`entry_${id}_transfers`);
  for(const g of[done-1,done])await get(`entry/${id}/event/${g}/picks/`,`entry_${id}_event_${g}_picks`);
  for(let g=1;g<=done;g++){await get(`event/${g}/live/`,"live"+g);await wait(250)}
- console.log(execFileSync(process.execPath,[__dirname+"/build.js"],{encoding:"utf8"}));const now=JSON.parse(fs.readFileSync(OUT));now.cards=card(was,now,b,last,H1(done));now.league=await league(was.league,done,H1(done),0);now.season=await season(was.season,b,JSON.parse(fs.readFileSync(RAW+`entry_${id}_history.json`)),H1);fs.writeFileSync(OUT,JSON.stringify(now));note({ok:1,ch:changes(was,now)})})().catch(e=>{console.error("STOPPED, the old numbers stay:",e.message);note({ok:0})});
+ console.log(execFileSync(process.execPath,[__dirname+"/build.js"],{encoding:"utf8"}));const now=JSON.parse(fs.readFileSync(OUT));now.cards=card(was,now,b,last,H1(done));now.league=await league(was.league,done,H1(done),0);now.season=await season(was.season,b,JSON.parse(fs.readFileSync(RAW+`entry_${id}_history.json`)),H1);
+ const fh=JSON.parse(fs.readFileSync(RAW+`entry_${id}_history.json`)).chips.some(c=>c.name=="freehit"&&c.event==done);return{d:now,play:0,done:fh?done-1:done}}
+let GOOD=null; // the last copy that passed, put back if this one fails
+(async()=>{const was=await old("data.json")||JSON.parse(fs.readFileSync(OUT)),log=await old("log.json");if(log)fs.writeFileSync(LOG,JSON.stringify(log));if(was.read>JSON.parse(fs.readFileSync(OUT)).read)fs.writeFileSync(OUT,JSON.stringify(was));
+ GOOD=fs.readFileSync(OUT);fs.mkdirSync(RAW,{recursive:true});
+ for(let k=0;;k++){const m=await make(was),v=verify(m.d,await again(m.d,m.done),was,m.play); // a price can change between the two readings, so a miss is tried once more from the start
+  if(v.ok){m.d.check=v.check;fs.writeFileSync(OUT,JSON.stringify(m.d));note({ok:1,...(m.play?{play:1}:{}),n:v.check.facts,ch:changes(was,m.d)});return console.log("checked",v.check.facts,"facts",JSON.stringify(v.check.items))}
+  console.log("did not match:",v.bad.join(" | "));fs.writeFileSync(OUT,GOOD);if(k>=(m.play?2:1))throw Object.assign(Error("the second reading did not match"),{why:"match"});await wait(5000)}
+})().catch(e=>{console.error("STOPPED, the old numbers stay:",e.message);if(GOOD)fs.writeFileSync(OUT,GOOD);note({ok:0,...(e.why?{why:e.why}:{})})});

@@ -8,12 +8,12 @@ const fh=R(`entry_${cfg.entry}_history`).chips.some(c=>c.name=="freehit"&&c.even
 const sq=FL.squad({boot:b,picks,transfers:R(`entry_${cfg.entry}_transfers`),history:R(`entry_${cfg.entry}_history`),override:cfg.override});
 // ---- other people's forecasts, checked before use: outside/ holds bookmaker clean sheet chances, bookmaker scorers and a second model
 const tid=Object.fromEntries(b.teams.map(t=>[t.short_name,t.id])),X=n=>fs.readFileSync(__dirname+"/outside/"+n,"utf8").trim().split("\n");
-let outside=null,odds={};
+let outside=null,odds={},oddsGap=0;
 if(fs.existsSync(__dirname+"/outside/market"+gw+".txt")){const cfgO=JSON.parse(fs.readFileSync(__dirname+"/outside/read.json"));outside={goals:{},players:{[gw]:{}}};const Q={};
  for(const l of X("premproj.txt"))Q[l.slice(0,3)]=l.slice(4).split("|").map(x=>x.split(" "));
  const fxOf=(t,g)=>f.filter(x=>x.event==g&&(x.team_h==tid[t]||x.team_a==tid[t]));
  for(const t in Q)Q[t].forEach((x,k)=>{const g=cfgO.from+k,F=fxOf(t,g);if(F.length!=1||tid[x[0]]!=(F[0].team_h==tid[t]?F[0].team_a:F[0].team_h))throw Error("outside fixture mismatch "+t+" "+g);if(Math.abs(Math.exp(-Q[x[0]][k][3])*100-x[2])>3)console.log("odd line",t,g);(outside.goals[g]=outside.goals[g]||{})[tid[t]]=+x[3];});
- for(const l of X("market"+gw+".txt")){const t=l.slice(0,3),v=l.slice(4).split(" ").map(Number),p=v.reduce((a,c)=>a+c,0)/v.length/100;odds[t]=p;const o=tid[Q[t][gw-cfgO.from][0]];outside.goals[gw][o]=.35*outside.goals[gw][o]-.65*Math.log(p);}
+ for(const l of X("market"+gw+".txt")){const t=l.slice(0,3),v=l.slice(4).split(" ").map(Number),p=v.reduce((a,c)=>a+c,0)/v.length/100;odds[t]=p;oddsGap=Math.max(oddsGap,Math.max(...v)-Math.min(...v));const o=tid[Q[t][gw-cfgO.from][0]];outside.goals[gw][o]=.35*outside.goals[gw][o]-.65*Math.log(p);}
  for(const [i,k,p] of JSON.parse(fs.readFileSync(__dirname+"/outside/scorers"+gw+".json")))(outside.players[gw][i]=outside.players[gw][i]||{})[k]=-Math.log(1-p)*.93;}
 const m=FL.model(b,f,H,done,outside),tab=FL.table(b,f,m,gw,4),r2=x=>Math.round(x*100)/100;
 // ---- every club's next games rated good (2), average (1) or hard (0), a third of all games each. Only the opponent and the venue count, not how good the club
@@ -37,7 +37,7 @@ if(start.length!=11||start.some(i=>!sq.ids.includes(i)))bad.push("starting eleve
 const pc={1:2,2:5,3:5,4:3};for(const p in pc)if(sq.ids.filter(i=>E[i].element_type==p).length!=pc[p])bad.push("wrong number in position "+p);
 const hist=R(`entry_${cfg.entry}_history`).current.at(-1);if(hist.event!=done)bad.push("history is behind");
 let mism=0;for(const e of b.elements){const s=FL.sum(H[e.id]||[],r=>r[2]);if(s!=e.total_points)mism++;}
-if(mism>5)bad.push(mism+" players' points do not add up");
+if(mism)bad.push(mism+" players' points do not add up");
 if(bad.length){console.error("STOPPED:",bad);process.exit(1);}
 const players=b.elements.filter(e=>e.can_select!==false&&e.status!="u").map(e=>{const t=tab[e.id],h=(H[e.id]||[]);const l=[];
  for(let g=done-4;g<=done;g++){const r=h.find(x=>x[0]==g);if(!r){l.push(null);continue;}const fx=m.FX[r[10]];l.push([g,r[1],r[2],r2(r[3]),r2(r[4]),fx?sn[fx.team_h==e.team?fx.team_a:fx.team_h]+(fx.team_h==e.team?" H":" A"):""]);}
@@ -47,7 +47,7 @@ const players=b.elements.filter(e=>e.can_select!==false&&e.status!="u").map(e=>{
 const out={read:new Date(fs.statSync(__dirname+"/raw/bootstrap-static.json").mtimeMs).toISOString(),gw,deadline:next.deadline_time,deadlines:b.events.filter(e=>e.id>=gw).map(e=>[e.id,e.deadline_time]),
  chips:R(`entry_${cfg.entry}_history`).chips.map(c=>c.name),pd:((b.game_config||{}).settings||{}).price_change_deadlines||[],chipEnd:(b.chips.find(c=>c.name=="freehit"&&c.stop_event>=gw)||{}).stop_event,
  run:Object.fromEntries(b.teams.map(t=>[t.short_name,RG[t.id].map(g=>[g.gw,sn[g.op],g.home?1:0,third(g.rboth),r2(g.rboth)])])),
- entry:cfg.entry,rank:hist.overall_rank,total:hist.total_points,sq,start,teams:Object.fromEntries(b.teams.map(t=>[t.short_name,t.name])),test:cfg.test,odds:outside?{cs:odds,read:JSON.parse(fs.readFileSync(__dirname+'/outside/read.json')).read,p:JSON.parse(fs.readFileSync(__dirname+'/outside/scorers'+gw+'.json'))}:null,avoid:b.teams.filter(t=>(cfg.avoid||[]).includes(t.short_name)).map(t=>t.id),seed:{watch:cfg.watch||[],keep:cfg.keep||[]},players};
+ entry:cfg.entry,rank:hist.overall_rank,total:hist.total_points,sq,start,teams:Object.fromEntries(b.teams.map(t=>[t.short_name,t.name])),test:cfg.test,odds:outside?{cs:odds,gap:oddsGap,read:JSON.parse(fs.readFileSync(__dirname+'/outside/read.json')).read,p:JSON.parse(fs.readFileSync(__dirname+'/outside/scorers'+gw+'.json'))}:null,avoid:b.teams.filter(t=>(cfg.avoid||[]).includes(t.short_name)).map(t=>t.id),seed:{watch:cfg.watch||[],keep:cfg.keep||[]},players};
 const NF=__dirname+"/outside/news"+gw+".json";if(fs.existsSync(NF))out.notes=JSON.parse(fs.readFileSync(NF));
 out.flags=out.read;const SITE=require("path").join(__dirname,"..","data.json");fs.writeFileSync(SITE,JSON.stringify(out));
 console.log("ok",players.length,"players",(fs.statSync(SITE).size/1024|0)+"KB","mismatched totals",mism,out.chipEnd,out.chips);
