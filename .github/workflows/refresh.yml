@@ -4,6 +4,7 @@ on:
     branches: [main]
   schedule:
     - cron: "17 * * * *"
+    - cron: "2,32,47 11-22 * * *" # extra looks, used only while a match is on
   workflow_dispatch:
 permissions:
   contents: write
@@ -12,7 +13,23 @@ permissions:
 concurrency:
   group: site
 jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      go: ${{ steps.on.outputs.go }}
+    steps:
+      - id: on
+        env:
+          WHEN: ${{ github.event.schedule }}
+        run: |
+          node -e '
+          const say=v=>require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"go="+v+"\n");
+          if(!process.env.WHEN||process.env.WHEN.startsWith("17 "))say("yes");
+          else fetch("https://fantasy.premierleague.com/api/fixtures/",{headers:{"User-Agent":"Mozilla/5.0"}}).then(r=>r.json()).then(F=>{const n=Date.now();say(F.some(f=>f.kickoff_time&&n>Date.parse(f.kickoff_time)&&n<Date.parse(f.kickoff_time)+9e6)?"yes":"no")}).catch(()=>say("no"))'
   site:
+    needs: match
+    if: needs.match.outputs.go == 'yes'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
