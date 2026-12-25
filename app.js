@@ -157,20 +157,25 @@ const fixtures=()=>(n=>top("fixtures","Fixtures",`of your eleven rated 2 of 5`,n
 let oddsBy="g";
 // a bookmaker's price as a percentage: 9/4 is 4 in 13, +155 is 100 in 255
 const implied=t=>{if(/%$/.test(t))return parseFloat(t);const m=t.match(/^(\d+)\/(\d+)$/);if(m)return 100*m[2]/(+m[1]+ +m[2]);const a=+t;return a>0?1e4/(a+100):100*-a/(100-a)};
-const source=(n,u,t)=>`<a class="origin" href="${esc(u)}" target="_blank" rel="noopener"><span><b>${n}</b><small>${t}</small></span><em>Open the page</em></a>`;
-const oddRow=(id,v,l)=>`<a class="r odd${mine(id)?" own":""}" href="#p-${id}">${shirt(P[id])}<span class="x"><b>${esc(P[id].n)} ${flag(P[id])}</b><span>${l}</span></span><strong>${v}</strong></a>`;
-const whose=id=>mine(id)?"In your team":S.watch[id]?"On your watchlist":club(P[id].c);
+// one table for all three kinds: a name, then a figure from each source; every figure opens the page it was printed on
+const fig=(v,u,small)=>v==null?`<span class="none">–</span>`:`<a href="${esc(u)}" target="_blank" rel="noopener">${v}${small?`<small>${esc(small)}</small>`:""}</a>`;
+const oddTable=(heads,rows)=>`<div class="odt"><div class="hd"><span></span>${heads.map(h=>`<span>${h}</span>`).join("")}</div>${rows.map(([shirtOf,name,sub,...f])=>`<div>${shirtOf}<b>${name}${sub?`<small>${sub}</small>`:""}</b>${f.join("")}</div>`).join("")}</div>`;
 function oddsPage(){const o=D.odds,g=nowGw()[0];
  if(!o||D.oddsGw!=g)return top("odds","Odds",`Not read yet for Gameweek ${g}`)+`<section class="first"><p>Odds are read the day before each deadline.</p></section>`;
- const read=`read ${day(o.read)}`,k=oddsBy,pick=`<div class="pick" role="group" aria-label="Which odds">${[["g","To score"],["a","To assist"],["cs","Clean sheet"]].map(([x,t])=>`<button data-odds="${x}" aria-pressed="${k==x}">${t}</button>`).join("")}</div>`;
- let body;
- if(k=="cs"){const L=Object.entries(o.cs).sort((a,b)=>b[1][0]-a[1][0]),own=c=>D.sq.ids.filter(i=>P[i].c==c&&P[i].t<3).map(i=>esc(P[i].n)).join(", ");
-  body=`<section><h2>Clean sheet, all 20 clubs</h2>${source("Fantasy Football Pundit",ODDS.cs,`First column, ${read}`)}${source("TheFantasyTool",ODDS.tool,`Second column, ${read}`)}<div class="chances cso"><div class="hd"><span></span><span>Pundit</span><span>Tool</span></div>${L.map(([c,v])=>`<div class="${own(c)?"own":""}"><b>${esc(club(c))}${own(c)?`<small>${own(c)}</small>`:""}</b><span>${v[0]}%</span><span>${v[1]}%</span></div>`).join("")}</div></section>`}
- else{const w=k=="g"?"score":"assist",L=o.p.filter(x=>x[1]==k).sort((a,b)=>b[2]-a[2]),B=(o.prices||[]).filter(x=>x.k==k&&P[x.id]).sort((a,b)=>implied(b.p)-implied(a.p)),got=new Set([...L.map(x=>x[0]),...B.map(x=>x.id)]),none=D.sq.ids.filter(i=>P[i].t>1&&!got.has(i));
-  body=`<section><h2>Chance to ${w}</h2>${source("Fantasy Football Pundit",ODDS.g,`Its ten highest, if the player starts. ${o.dated?`Dated ${esc(o.dated)}, r`:"R"}${read.slice(1)}`)}${L.map(x=>oddRow(x[0],pct(x[2]),whose(x[0]))).join("")}</section>
-  ${B.length?`<section><h2>Bookmakers’ prices</h2><p class="sm">The price as printed, then the same price as a percentage. Bookmakers build in a margin, so these run a little high. Tap a row to open the page.</p>${B.map(x=>`<a class="r odd${mine(x.id)?" own":""}" href="${esc(x.u)}" target="_blank" rel="noopener">${shirt(P[x.id])}<span class="x"><b>${esc(P[x.id].n)}</b><span>${esc(x.by)}, on <q>${esc(x.on)}</q></span></span><strong>${/%$/.test(x.p)?"":`<small>${esc(x.p)}</small>`}${Math.round(implied(x.p))}%</strong></a>`).join("")}</section>`:""}
-  ${none.length?`<section><h2>No ${k=="g"?"scoring":"assist"} odds found</h2><p>${esc(words(none.map(i=>P[i].n)))}.</p><p class="sm">I found no page I could read that prints ${k=="g"?"a price":"assist odds"} for them, so nothing is filled in.</p></section>`:""}`}
- return top("odds","Odds",`Gameweek ${g}, as printed`)+`<section class="first">${pick}</section>`+body}
+ const k=oddsBy,pick=`<div class="pick" role="group" aria-label="Which odds">${[["g","To score"],["a","To assist"],["cs","Clean sheet"]].map(([x,t])=>`<button data-odds="${x}" aria-pressed="${k==x}">${t}</button>`).join("")}</div>`;
+ let own,rest,heads,note,none=[];
+ if(k=="cs"){const cell=c=>[fig(o.cs[c][0]+"%",ODDS.cs),fig(o.cs[c][1]+"%",ODDS.tool)],back=D.sq.ids.filter(i=>P[i].t<3).sort((a,b)=>o.cs[P[b].c][0]-o.cs[P[a].c][0]);
+  heads=["Pundit","Fantasy Tool"];own=back.map(i=>[shirt(P[i]),esc(P[i].n),esc(club(P[i].c)),...cell(P[i].c)]);
+  rest=["Every club",Object.keys(o.cs).sort((a,b)=>o.cs[b][0]-o.cs[a][0]).map(c=>["",esc(club(c)),"",...cell(c)])];
+  note=`Pundit is ${out(ODDS.cs,"Fantasy Football Pundit")}. Fantasy Tool is ${out(ODDS.tool,"TheFantasyTool")}.`}
+ else{const B=(o.prices||[]).filter(x=>x.k==k&&P[x.id]),two=B.length>0,pun=i=>oddsOf(P[i],k)?.[2],bk=i=>B.find(x=>x.id==i),best=i=>pun(i)??(bk(i)?implied(bk(i).p)/100:0),
+   row=i=>{const b=bk(i);return[shirt(P[i]),esc(P[i].n),mine(i)?"":S.watch[i]?"Watching":esc(club(P[i].c)),fig(pun(i)==null?null:pct(pun(i)),ODDS.g),...(two?[fig(b?Math.round(implied(b.p))+"%":null,b?.u,b?/%$/.test(b.p)?"median":b.p:"")]:[])]},
+   ids=[...new Set([...o.p.filter(x=>x[1]==k).map(x=>x[0]),...B.map(x=>x.id)])].sort((a,b)=>best(b)-best(a));
+  heads=two?["Pundit","Bookmaker"]:["Pundit"];own=ids.filter(mine).map(row);rest=["Other players",ids.filter(i=>!mine(i)).map(row)];none=D.sq.ids.filter(i=>P[i].t>1&&!ids.includes(i));
+  note=`Pundit is ${out(ODDS.g,"Fantasy Football Pundit")}${o.dated?`, dated ${esc(o.dated)}`:""}. It prints only its ten highest, if the player starts.${two?" Bookmaker is one betting firm’s price, printed underneath and turned into a percentage. Median means the middle price of several firms. These run a little high because firms add a margin.":""}`}
+ return top("odds","Odds","Tap any figure to check it")+`<section class="first">${pick}<h2 class="gap">Your players</h2>${own.length?oddTable(heads,own):`<p>None of your players are listed.</p>`}${none.length?`<p class="sm">No odds found for ${esc(words(none.map(i=>P[i].n)))}.</p>`:""}</section>
+ <section><h2>${rest[0]}</h2>${oddTable(heads,rest[1])}</section>
+ <section><h2>Where these come from</h2><p class="sm">${note}</p><p class="sm">Read ${day(o.read)}${k=="g"&&o.pricesRead?`, bookmakers at ${hm(o.pricesRead)}`:""}. Odds move, so a page may have changed since.</p></section>`}
 let gridBy="run";const GWS=()=>[0,1,2,3].map(k=>D.gw+k).filter(g=>D.deadlines.some(d=>d[0]==g)),cellOf=(F,g)=>{const f=F.filter(x=>x[0]==g);return f.length?gameCell(rc(f[0]),f.map(x=>x[1]).join(" "),f.length>1?"Two games":`${f[0][2]?"Home":"Away"}, ${f[0][3]}`):gameCell("none","–","No game")};
 // every club, lowest official difficulty first
 function clubs(){const gws=GWS(),L=Object.entries(D.run).map(([c,F])=>{const x=F.filter(f=>gws.includes(f[0]));return{c,F:x,v:x.length?sum(x,f=>f[3])/x.length:9}}).sort((a,b)=>a.v-b.v),own=c=>D.sq.ids.filter(i=>P[i].c==c).length;
