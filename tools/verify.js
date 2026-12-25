@@ -32,7 +32,7 @@ function verify(d,o,was,play,now=Date.now()){
  // a price moves by 0.1 a day at most
  if(was&&was.players){const A=Object.fromEntries(was.players.map(p=>[p.id,p])),days=Math.ceil((now-Date.parse(was.flags||was.read))/864e5)+1,w=d.players.filter(p=>A[p.id]&&Math.abs(A[p.id].cost-p.cost)>days).map(p=>p.n);item("jumps",d.players.length,w)}
  // published odds: the two sites must agree within eight points, for all 20 clubs, and be no older than five days
- if(d.odds){const w=[],c=Object.values(d.odds.cs);if(c.length!=20||c.some(v=>v.length!=2||v.some(x=>!(x>=2&&x<=80))))w.push("the clean sheet list");if(c.some(v=>Math.abs(v[0]-v[1])>8))w.push("the two sites disagree");if(d.odds.p.length<10||d.odds.p.some(x=>!E[x[0]]||!(x[2]>.02&&x[2]<.9)))w.push("the scorer list");item("odds",c.length*2+d.odds.p.length,w);if((now-Date.parse(d.odds.read))/864e5>5)items.push(["oddsold",0,1])}
+ if(d.odds){const w=[],c=Object.values(d.odds.cs);if(c.length!=20||c.some(v=>v.length!=2||v.some(x=>!(x>=2&&x<=80))))w.push("the clean sheet list");if(c.some(v=>Math.abs(v[0]-v[1])>8))w.push("the two sites disagree");if(d.odds.p.length<10||d.odds.p.some(x=>!E[x[0]]||!(x[2]>.02&&x[2]<.9)))w.push("the scorer list");if((d.odds.prices||[]).some(x=>!E[x.id]||!/^(\d+\/\d+|[+-]\d{3,}|\d{1,2}%)$/.test(x.p)||!/^https:\/\//.test(x.u)))w.push("the bookmakers' prices");item("odds",c.length*2+d.odds.p.length+(d.odds.prices||[]).length,w);if((now-Date.parse(d.odds.read))/864e5>5)items.push(["oddsold",0,1])}
  return{ok:!bad.length,bad,check:{at:new Date(now).toISOString(),facts,items}};
 }
 module.exports={verify,buys,sellAt};
