@@ -1,6 +1,6 @@
 {
  "gw": 17,
- "read": "2026-12-24T22:15:00Z",
+ "read": "2026-12-25T18:20:00Z",
  "items": [
   {
    "id": 411,
@@ -29,15 +29,20 @@
    "id": 362,
    "who": "Andoni Iraola",
    "q": [
-    "We've had, I think, Ronald, Jeremy/Jeremie, Victor, Dom was [ill] even after the game."
+    "a few illnesses – Ronald [Araujo] first, Victor Munoz, Jeremy [Jacquet], Dom [Szoboszlai].",
+    "I hope everyone is ready in terms of illness, but we have to be careful."
    ],
-   "n": "The report says this could mean Frimpong or Jacquet."
+   "from": 1
   }
  ],
  "src": [
   [
    "Fantasy Football Scout, 23 December",
    "https://www.fantasyfootballscout.co.uk/2026/12/23/fpl-gameweek-17-team-news-wednesdays-live-injury-updates"
+  ],
+  [
+   "Empire of the Kop, 23 December",
+   "https://empireofthekop.com/2026/12/23/iraola-liverpool-injury-updates-hull-boxing-day"
   ]
  ],
  "experts": {
