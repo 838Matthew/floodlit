@@ -1,6 +1,6 @@
 // Reads the official game, then rebuilds data.json. Runs by itself on GitHub (see .github/workflows/refresh.yml).
 // Between gameweeks: a full rebuild. While a gameweek is being played: only prices, injuries, cards and ownership move,
-// because half a gameweek of minutes and points would spoil the estimates.
+// and the season's records are rebuilt when the gameweek has finished.
 const fs=require("fs"),path=require("path"),{execFileSync}=require("child_process");
 const RAW=__dirname+"/raw/",OUT=path.join(__dirname,"..","data.json"),API="https://fantasy.premierleague.com/api/",id=JSON.parse(fs.readFileSync(__dirname+"/team.json")).entry;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -31,18 +31,16 @@ async function season(was,b,hist,lv){const old=Object.fromEntries((was||[]).map(
 function calendar(b){const z=s=>s.replace(/[-:]|\.\d+/g,""),T=b.events.filter(e=>new Date(e.deadline_time)>Date.now()-864e5);
  fs.writeFileSync(path.join(__dirname,"..","deadlines.ics"),["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Floodlit//EN","CALSCALE:GREGORIAN","METHOD:PUBLISH","X-WR-CALNAME:FPL deadlines","REFRESH-INTERVAL;VALUE=DURATION:PT12H","X-PUBLISHED-TTL:PT12H",...T.flatMap(e=>["BEGIN:VEVENT",`UID:gw${e.id}-deadline@floodlit`,`DTSTAMP:${z(new Date().toISOString())}`,`DTSTART:${z(e.deadline_time)}`,`DTEND:${z(new Date(+new Date(e.deadline_time)+9e5).toISOString())}`,`SUMMARY:FPL deadline\\, Gameweek ${e.id}`,`URL:${SITE}`,"TRANSP:TRANSPARENT",...["P1D","PT2H"].flatMap(t=>["BEGIN:VALARM","ACTION:DISPLAY",`DESCRIPTION:FPL deadline\\, Gameweek ${e.id}`,`TRIGGER:-${t}`,"END:VALARM"]),"END:VEVENT"]),"END:VCALENDAR",""].join("\r\n"))}
 const H1=g=>Object.fromEntries(JSON.parse(fs.readFileSync(RAW+"live"+g+".json")).elements.map(e=>[e.id,e.stats]));
-// When a gameweek ends: what was forecast before it against what happened
-function card(was,now,b,ev,S){const old=(was&&was.cards)||[];if(!was||was.gw!=ev.id||old.some(c=>c.gw==ev.id))return old;
- const k=JSON.parse(fs.readFileSync(RAW+`entry_${id}_event_${ev.id}_picks.json`)),P=Object.fromEntries(was.players.map(p=>[p.id,p])),L=k.picks.filter(p=>p.multiplier>0).map(p=>[p.element,P[p.element]?P[p.element].g[0]:0,S[p.element].total_points,p.multiplier]);
- const top=[...was.players].filter(p=>S[p.id]&&p.min>=45).sort((a,c)=>c.g[0]-a.g[0]),avg=L=>+(L.reduce((s,p)=>s+S[p.id].total_points,0)/(L.length||1)).toFixed(1);
- return[{gw:ev.id,you:k.entry_history.points-(k.entry_history.event_transfers_cost||0),avg:ev.average_entry_score,exp:+L.reduce((s,x)=>s+x[1]*x[3],0).toFixed(1),p:L,top:avg(top.slice(0,20)),all:avg(top)},...old].slice(0,22)}
+// When a gameweek ends: the team's points, player by player
+function card(was,b,ev,S){const old=((was&&was.cards)||[]).filter(c=>c.v==2);if(old.some(c=>c.gw==ev.id))return old;
+ const k=JSON.parse(fs.readFileSync(RAW+`entry_${id}_event_${ev.id}_picks.json`));return[{v:2,gw:ev.id,you:k.entry_history.points-(k.entry_history.event_transfers_cost||0),avg:ev.average_entry_score,p:k.picks.map(p=>[p.element,S[p.element]?.total_points||0,p.multiplier,S[p.element]?.minutes||0])},...old].slice(0,22)}
 // Everything is built first, then checked against a second reading of the official game. Only a copy that passes is kept.
 const {verify,buys,sellAt}=require("./verify.js"),cfg=JSON.parse(fs.readFileSync(__dirname+"/team.json"));
 async function again(d,done){const [b,f,picks,hist,transfers]=[await get("bootstrap-static/"),await get("fixtures/"),await get(`entry/${id}/event/${done}/picks/`),await get(`entry/${id}/history/`),await get(`entry/${id}/transfers/`)];return{b,f,picks,hist,transfers,override:cfg.override}}
 // the official facts about every player, put in last so they are seconds old when they are checked
 function factsIn(d,b){const E=Object.fromEntries(b.elements.map(e=>[e.id,e])),sn=Object.fromEntries(b.teams.map(t=>[t.id,t.short_name]));d.players=d.players.filter(p=>E[p.id]);
-  for(const p of d.players){const e=E[p.id],pr=(e.price_change_projections||[]).slice(0,3).map(x=>Math.round(+x.projected_percent));if(e.team!=p.tm)Object.assign(p,{tm:e.team,c:sn[e.team],fx:[],g:p.g.map(()=>0)}); // changed clubs mid-week: no forecast until the next full rebuild
-   Object.assign(p,{cost:e.now_cost,pts:e.total_points,own:+e.selected_by_percent,st:e.status,ch:e.chance_of_playing_next_round,news:e.news,na:e.news?e.news_added:null,yc:e.yellow_cards,rc:e.red_cards,pp:pr[0]||0,ps:pr})}
+  for(const p of d.players){const e=E[p.id],pr=(e.price_change_projections||[]).slice(0,3).map(x=>Math.round(+x.projected_percent));if(e.team!=p.tm)Object.assign(p,{tm:e.team,c:sn[e.team],}); // changed clubs mid-week
+   Object.assign(p,{cost:e.now_cost,pts:e.total_points,own:+e.selected_by_percent,st:e.status,ch:e.chance_of_playing_next_round,news:e.news,na:e.news?e.news_added:null,yc:e.yellow_cards,rc:e.red_cards,tin:e.transfers_in_event,out:e.transfers_out_event,pp:pr[0]||0,ps:pr})}
   return E}
 async function make(was){
  const b=await get("bootstrap-static/","bootstrap-static");if(!b.elements||b.elements.length<300)throw Error("the player list looks wrong");
@@ -55,10 +53,10 @@ async function make(was){
  const done=last.id;await get("fixtures/","fixtures");await get(`entry/${id}/history/`,`entry_${id}_history`);await get(`entry/${id}/transfers/`,`entry_${id}_transfers`);
  for(const g of[done-1,done])await get(`entry/${id}/event/${g}/picks/`,`entry_${id}_event_${g}_picks`);
  for(let g=1;g<=done;g++){await get(`event/${g}/live/`,"live"+g);await wait(250)}
- console.log(execFileSync(process.execPath,[__dirname+"/build.js"],{encoding:"utf8"}));const now=JSON.parse(fs.readFileSync(OUT));now.cards=card(was,now,b,last,H1(done));now.league=await league(was.league,done,H1(done),0);now.season=await season(was.season,b,JSON.parse(fs.readFileSync(RAW+`entry_${id}_history.json`)),H1);
+ console.log(execFileSync(process.execPath,[__dirname+"/build.js"],{encoding:"utf8"}));const now=JSON.parse(fs.readFileSync(OUT));now.cards=card(was,b,last,H1(done));now.league=await league(was.league,done,H1(done),0);now.season=await season(was.season,b,JSON.parse(fs.readFileSync(RAW+`entry_${id}_history.json`)),H1);
  const fh=JSON.parse(fs.readFileSync(RAW+`entry_${id}_history.json`)).chips.some(c=>c.name=="freehit"&&c.event==done);return{d:now,play:0,done:fh?done-1:done}}
 let GOOD=null; // the last copy that passed, put back if this one fails
-(async()=>{const was=await old("data.json")||JSON.parse(fs.readFileSync(OUT)),log=await old("log.json");if(log)fs.writeFileSync(LOG,JSON.stringify(log));if(was.read>JSON.parse(fs.readFileSync(OUT)).read)fs.writeFileSync(OUT,JSON.stringify(was));
+(async()=>{const was=await old("data.json")||JSON.parse(fs.readFileSync(OUT)),log=await old("log.json");if(log)fs.writeFileSync(LOG,JSON.stringify(log));if(was.v==2&&was.read>JSON.parse(fs.readFileSync(OUT)).read)fs.writeFileSync(OUT,JSON.stringify(was));
  GOOD=fs.readFileSync(OUT);fs.mkdirSync(RAW,{recursive:true});
  for(let k=0;;k++){const m=await make(was),v=verify(m.d,await again(m.d,m.done),was,m.play); // a price can change between the two readings, so a miss is tried once more from the start
   if(v.ok){m.d.check=v.check;fs.writeFileSync(OUT,JSON.stringify(m.d));note({ok:1,...(m.play?{play:1}:{}),n:v.check.facts,ch:changes(was,m.d)});return console.log("checked",v.check.facts,"facts",JSON.stringify(v.check.items))}

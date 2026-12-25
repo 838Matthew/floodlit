@@ -5,26 +5,33 @@
   {
    "id": 411,
    "who": "Enzo Maresca",
-   "say": "Says Haaland needs a rest at some point, without naming a game.",
-   "risk": 1
+   "q": [
+    "We need to think to give him some rest, for sure."
+   ]
   },
   {
    "id": 165,
    "who": "Xabi Alonso",
-   "say": "Back and feeling fine, but a decision on starting may only come on Saturday.",
-   "risk": 1
+   "q": [
+    "We still have a few days and we will check – probably on Saturday we will decide everything.",
+    "It was good that he was back, he was feeling fine, and everyone was really happy to see him."
+   ]
   },
   {
    "id": 183,
    "who": "Frank Lampard",
-   "say": "Sore shoulder. Kept away from contact in training and will be assessed.",
-   "risk": 1
+   "q": [
+    "Jack's had a sore bang on his shoulder area which was operated on in the summer.",
+    "So, we're monitoring him and he's stayed away from too much contact so far, so we'll see how he is."
+   ]
   },
   {
    "id": 362,
    "who": "Andoni Iraola",
-   "say": "One of Jacquet or Frimpong was ill in the last week. The report was not sure which.",
-   "risk": 1
+   "q": [
+    "We've had, I think, Ronald, Jeremy/Jeremie, Victor, Dom was [ill] even after the game."
+   ],
+   "n": "The report says this could mean Frimpong or Jacquet."
   }
  ],
  "src": [

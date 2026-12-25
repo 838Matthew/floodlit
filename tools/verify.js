@@ -6,7 +6,7 @@ const sellAt=(e,buy)=>{const b=buy??e.now_cost-e.cost_change_start;return e.now_
 // d: what will be shown. o: {b,f,picks,hist,transfers,override} fresh from the official game. was: what is shown now. play: a gameweek is on
 function verify(d,o,was,play,now=Date.now()){
  const E=Object.fromEntries(o.b.elements.map(e=>[e.id,e])),sn=SN(o.b),bad=[],items=[];let facts=0;
- const item=(key,n,wrong,soft)=>{if(!/sense|jumps|odds/.test(key))facts+=n;if(wrong.length&&!soft)bad.push(`${key}: ${wrong.slice(0,3).join("; ")}${wrong.length>3?` and ${wrong.length-3} more`:""}`);items.push([key,n,wrong.length])};
+ const item=(key,n,wrong,soft)=>{if(!/jumps|odds/.test(key))facts+=n;if(wrong.length&&!soft)bad.push(`${key}: ${wrong.slice(0,3).join("; ")}${wrong.length>3?` and ${wrong.length-3} more`:""}`);items.push([key,n,wrong.length])};
  const each=(key,f)=>{const w=[];for(const p of d.players){const e=E[p.id];if(!e){w.push(`${p.n} is not in the game`);continue}const x=f(p,e);if(x)w.push(`${p.n} ${x}`)}item(key,d.players.length,w)};
  if(d.players.length<300)bad.push("too few players");if(new Set(d.players.map(p=>p.id)).size!=d.players.length)bad.push("a player is listed twice");
  if(o.b.teams.length!=20||new Set(d.players.map(p=>p.c)).size!=20)bad.push("there are not 20 clubs");
@@ -16,9 +16,12 @@ function verify(d,o,was,play,now=Date.now()){
  each("flags",(p,e)=>(p.st!=e.status||p.ch!==e.chance_of_playing_next_round||(p.news||"")!=(e.news||""))&&"has a different flag");
  each("cards",(p,e)=>(p.yc!=e.yellow_cards||p.rc!=e.red_cards)&&"has different cards");
  each("clubs",(p,e)=>p.c!=sn[e.team]&&`plays for ${sn[e.team]}`);
- // fixtures: every game listed for every player exists, and none is left out. A game moved during a gameweek is only reported, as the advice waits for its end
- const by={};for(const f of o.f)if(f.event)for(const [t,x,h] of[[f.team_h,f.team_a,1],[f.team_a,f.team_h,0]])(by[sn[t]]=by[sn[t]]||[]).push([f.event,sn[x],h].join());
- const W=[],n=d.players[0].g.length;let games=0;for(const p of d.players){const mineF=p.fx.map(x=>x.slice(0,3).join()),want=(by[p.c]||[]).filter(k=>+k.split(",")[0]>=d.gw&&+k.split(",")[0]<d.gw+n);games+=want.length;if(mineF.length!=want.length||mineF.some(k=>!want.includes(k)))W.push(`${p.n}'s games`)}item("fixtures",games,W,play);
+ // fixtures: every game listed for every club exists, with the official rating, and none is left out. A game moved during a gameweek is only reported
+ const W=[];let games=0;for(const t of o.b.teams){const want=o.f.filter(x=>x.event>=d.gw&&x.event<d.gw+5&&(x.team_h==t.id||x.team_a==t.id)).map(x=>(x.team_h==t.id?[x.event,sn[x.team_a],1,x.team_h_difficulty]:[x.event,sn[x.team_h],0,x.team_a_difficulty]).join()),got=(d.run[t.short_name]||[]).map(x=>x.join());games+=want.length;if([...want].sort().join("|")!=[...got].sort().join("|"))W.push(t.name+"'s games")}item("fixtures",games,W,play);
+ // the season's records: every player's games must add up to the official season totals
+ if(!play){let n=0;const w=[];for(const p of d.players){const e=E[p.id];if(!e)continue;const S=i=>p.h.reduce((s,r)=>s+r[i],0);for(const [i,v,k] of[[2,e.minutes,"minutes"],[3,e.total_points,"points"],[4,e.goals_scored,"goals"],[5,e.assists,"assists"],[6,e.clean_sheets,"clean sheets"],[11,e.bonus,"bonus"],[13,e.starts,"starts"]]){n++;if(S(i)!=v)w.push(`${p.n}'s ${k} add up to ${S(i)}, should be ${v}`)}for(const [i,v,k] of[[9,+e.expected_goals,"xG"],[10,+e.expected_assists,"xA"]]){n++;if(Math.abs(S(i)-v)>.06)w.push(`${p.n}'s ${k}`)}}item("records",n,w)}
+ // club results: goals scored and let in by all twenty clubs must balance, and match the official scores
+ {const w=[];let sc=0,co=0,n=0;for(const c in d.clubs)for(const k of["h","a"]){sc+=d.clubs[c][k][1];co+=d.clubs[c][k][2];n+=4}const G=o.f.filter(x=>x.finished&&x.event<d.gw),T=G.reduce((s,x)=>s+x.team_h_score+x.team_a_score,0);if(!play&&(sc!=T||co!=T))w.push(`goals ${sc} and ${co}, should be ${T}`);for(const t of o.b.teams){const P=G.filter(x=>x.team_h==t.id||x.team_a==t.id).length,q=d.clubs[t.short_name];if(!play&&(!q||q.h[0]+q.a[0]!=P))w.push(t.name+"'s games played")}item("results",n,w)}
  const dl=Object.fromEntries(o.b.events.map(e=>[e.id,e.deadline_time]));item("deadlines",d.deadlines.length,d.deadlines.filter(x=>dl[x[0]]!=x[1]).map(x=>"Gameweek "+x[0]));
  // the person's own team: the official fifteen, with any transfer they reported on top, and the money must add up
  {const w=[],buy=buys(o.transfers),P=o.picks.picks.map(p=>p.element);let ids=[...P],bank=o.picks.entry_history.bank;const v=o.override&&o.override.after==o.picks.entry_history.event?o.override:null;
@@ -26,12 +29,10 @@ function verify(d,o,was,play,now=Date.now()){
   if([...ids].sort().join()!=[...d.sq.ids].sort().join())w.push("the 15 players differ");if(v?Math.abs(bank-d.sq.bank)>1:bank!=d.sq.bank)w.push(`bank ${d.sq.bank}, should be ${bank}`);
   for(const i of d.sq.ids)if(d.sq.sell[i]!=sellAt(E[i],buy[i]))w.push(`${E[i].web_name}'s selling price`);
   if(d.start.length!=11||d.start.some(i=>!d.sq.ids.includes(i))||!d.start.includes(d.sq.cap)||!d.start.includes(d.sq.vice))w.push("the eleven or its captains");const h=o.hist.current.at(play&&o.hist.current.at(-1).event>=d.gw?-2:-1);if(h&&(h.total_points!=d.total||h.overall_rank!=d.rank))w.push("total points or rank");item("team",32,w)}
- // forecasts cannot be checked against a fact, but they can be impossible
- {const w=[];let k=0;for(const p of d.players){for(const x of p.fx){k+=5;if(!(x[3]>=-1&&x[3]<=16))w.push(p.n+" likely points");if([4,5,6,7].some(i=>!(x[i]>=0&&x[i]<=.95)))w.push(p.n+" chances")}if(p.st!="a"&&p.ch===0&&!play&&p.g[0]>.05)w.push(p.n+" is out but has points")}item("sense",k,w)}
  // a price moves by 0.1 a day at most
  if(was&&was.players){const A=Object.fromEntries(was.players.map(p=>[p.id,p])),days=Math.ceil((now-Date.parse(was.flags||was.read))/864e5)+1,w=d.players.filter(p=>A[p.id]&&Math.abs(A[p.id].cost-p.cost)>days).map(p=>p.n);item("jumps",d.players.length,w)}
  // published odds: the two sites must agree within eight points, for all 20 clubs, and be no older than five days
- if(d.odds){const w=[],c=Object.values(d.odds.cs);if(c.length!=20||c.some(v=>!(v>.02&&v<.8)))w.push("the clean sheet list");if((d.odds.gap||0)>8)w.push("the two sites disagree");if(d.odds.p.some(x=>!E[x[0]]||!(x[2]>.02&&x[2]<.9)))w.push("the scorer list");item("odds",c.length*2+d.odds.p.length,w);const age=(now-Date.parse(d.odds.read))/864e5;if(age>5)items.push(["oddsold",0,1])}
+ if(d.odds){const w=[],c=Object.values(d.odds.cs);if(c.length!=20||c.some(v=>v.length!=2||v.some(x=>!(x>=2&&x<=80))))w.push("the clean sheet list");if(c.some(v=>Math.abs(v[0]-v[1])>8))w.push("the two sites disagree");if(d.odds.p.length<10||d.odds.p.some(x=>!E[x[0]]||!(x[2]>.02&&x[2]<.9)))w.push("the scorer list");item("odds",c.length*2+d.odds.p.length,w);if((now-Date.parse(d.odds.read))/864e5>5)items.push(["oddsold",0,1])}
  return{ok:!bad.length,bad,check:{at:new Date(now).toISOString(),facts,items}};
 }
 module.exports={verify,buys,sellAt};
