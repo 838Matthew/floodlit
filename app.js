@@ -30,9 +30,12 @@ const reason=p=>{const [a,b]=(p.news||"Fitness doubt").split(" - ");return esc(a
 const limit=()=>D.gw<=19?[5,1,19]:D.gw<=32?[10,2,32]:[15,3,38],near=p=>p.yc==limit()[0]-1;
 
 // ---------- where figures come from
-const PUN="https://www.fantasyfootballpundit.com/premier-league-",URL={g:PUN+"goalscorer-assist-odds/",a:PUN+"goalscorer-assist-odds/",cs:PUN+"clean-sheet-odds/",tool:"https://thefantasytool.com/market-probabilities-sofascore-pl",fpl:"https://fantasy.premierleague.com/statistics",fix:"https://fantasy.premierleague.com/fixtures"};
+const PUN="https://www.fantasyfootballpundit.com/premier-league-",URL={g:PUN+"goalscorer-assist-odds/",a:PUN+"goalscorer-assist-odds/",cs:PUN+"clean-sheet-odds/",api:"https://the-odds-api.com/sports/epl-odds.html",fpl:"https://fantasy.premierleague.com/statistics",fix:"https://fantasy.premierleague.com/fixtures"};
 const out=(u,t,c="")=>`<a class="lk ${c}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
-const oddsOn=()=>D.odds&&D.oddsGw==nowGw()[0],pub=(p,k)=>oddsOn()?D.odds.p.find(x=>x[0]==p.id&&x[1]==k)?.[2]:null,book=(p,k)=>oddsOn()?(D.odds.prices||[]).find(x=>x.id==p.id&&x.k==k):null,csO=(p,j=0)=>oddsOn()&&p.t<4?D.odds.cs[p.c]?.[j]:null,pct=v=>Math.round(v*1000)/10+"%";
+const oddsOn=()=>D.odds&&D.oddsGw==nowGw()[0],pub=(p,k)=>oddsOn()?D.odds.p.find(x=>x[0]==p.id&&x[1]==k)?.[2]:null,book=(p,k)=>oddsOn()?(D.odds.prices||[]).find(x=>x.id==p.id&&x.k==k):null,csO=p=>oddsOn()&&p.t<4?D.odds.cs[p.c]?.[0]:null,pct=v=>Math.round(v*1000)/10+"%";
+// every player the bookmakers price: [bookmaker, decimal price], the one that prices most players first
+const booksOn=()=>D.books&&D.books.gw==nowGw()[0],bet=(p,k)=>booksOn()?D.books.p[p.id]?.[k]||null:null,odd=x=>100/x,pr=x=>Math.round(odd(x)*10)/10+"%";
+const chance=(p,k)=>{const b=bet(p,k);if(b)return{v:odd(b[0][1]),t:pr(b[0][1]),s:b[0][0],u:"#sources"};if(booksOn())return null;const x=pub(p,k);return x==null?null:{v:x*100,t:pct(x),s:"Pundit",u:URL.g}};
 const implied=t=>{if(/%$/.test(t))return parseFloat(t);const m=t.match(/^(\d+)\/(\d+)$/);if(m)return 100*m[2]/(+m[1]+ +m[2]);const a=+t;return a>0?1e4/(a+100):100*-a/(100-a)};
 const priced=b=>Math.round(implied(b.p))+"%"+(/%$/.test(b.p)?"":` <small>${esc(b.p)}</small>`);
 const NOTE=id=>D.notes&&D.notes.gw==nowGw()[0]?D.notes.items.find(x=>x.id==id):null;
@@ -49,7 +52,7 @@ const under=p=>{if(isLive()){const f=game(p);return!f?"No game":f[3]==0?at(f[2])
 // ---------- the figures you can compare. [name, value to rank by, how it is shown, who prints it, link]
 const FPL=["FPL",URL.fpl],nul=()=>null;
 const FIG={
- "This week":{score:["Chance to score",p=>pub(p,"g"),p=>pct(pub(p,"g")),"Pundit",URL.g],assist:["Chance to assist",p=>pub(p,"a"),p=>pct(pub(p,"a")),"Pundit",URL.a],clean:["Chance of a clean sheet",p=>csO(p),p=>csO(p)+"%","Pundit",URL.cs],book:["Bookmakers, to score",p=>{const b=book(p,"g");return b?implied(b.p):null},p=>Math.round(implied(book(p,"g").p))+"%","Each links to its page",null],fixtures:["Fixtures",nul]},
+ "This week":{score:["Chance to score",p=>chance(p,"g")?.v,p=>chance(p,"g").t,"Pundit",URL.g],assist:["Chance to assist",p=>chance(p,"a")?.v,p=>chance(p,"a").t,"Pundit",URL.a],clean:["Chance of a clean sheet",p=>csO(p),p=>csO(p)+"%","Pundit",URL.cs],book:["Bookmakers, to score",p=>{const b=book(p,"g");return b?implied(b.p):null},p=>Math.round(implied(book(p,"g").p))+"%","Each links to its page",null],fixtures:["Fixtures",nul]},
  "Points":{last:["Points, last five",p=>last(p,PT),p=>last(p,PT),...FPL],pts:["Points this season",p=>p.pts,p=>p.pts,...FPL],ppg:["Points a game",p=>p.ppg,p=>f1(p.ppg),...FPL],val:["Points for each £1m",p=>p.pts/p.cost*10,p=>f1(p.pts/p.cost*10),...FPL],min:["Minutes, last five",p=>last(p,M),p=>last(p,M),...FPL]},
  "Going forward":{goals:["Goals",p=>p.tot[1],p=>p.tot[1],...FPL],assists:["Assists",p=>p.tot[2],p=>p.tot[2],...FPL],xg:["Expected goals, last five",p=>last(p,XG),p=>last(p,XG).toFixed(1),...FPL],xa:["Expected assists, last five",p=>last(p,XA),p=>last(p,XA).toFixed(1),...FPL]},
  "At the back":{sheets:["Clean sheets",p=>p.t<4?inG(p,CS)[0]:null,p=>inG(p,CS)[0],...FPL],defcon:["Games with defcon points",p=>p.t>1?inG(p,DC)[0]:null,p=>inG(p,DC)[0],...FPL]},
@@ -81,10 +84,10 @@ function team(){
 // ---------- 2. one player: the lights turn, and three facts
 function facts(p){const F=[],n=(v,t,s,u)=>F.push([v,t,s,u]);
  if(isLive()&&D.live.p[p.id]){const f=game(p);if(f&&f[3])n(lp(p.id)[0],`points, ${lp(p.id)[1]} minutes`,"FPL",URL.fpl)}
- const g=pub(p,"g"),a=pub(p,"a"),b=book(p,"g"),c=csO(p);
+ const g=chance(p,"g"),a=chance(p,"a"),b=book(p,"g"),c=csO(p);
  if(p.t<3&&c!=null)n(c+"%","chance of a clean sheet","Pundit",URL.cs);
- else if(g!=null)n(pct(g),"chance to score","Pundit",URL.g);
- else if(a!=null)n(pct(a),"chance to assist","Pundit",URL.a);
+ else if(g!=null)n(g.t,"chance to score",esc(g.s),g.u);
+ else if(a!=null)n(a.t,"chance to assist",esc(a.s),a.u);
  else if(b)n(Math.round(implied(b.p))+"%",/%$/.test(b.p)?"chance to score":`to score, priced ${esc(b.p)}`,b.by.startsWith("Median")?"MyFPL":esc(b.by),b.u);
  else n(p.tot[1]+p.tot[2],"goals and assists","FPL",URL.fpl);
  const k=p.t<3?CS:G;n(frac(p,k),p.t<3?"games with a clean sheet":"games with a goal","FPL",URL.fpl);
@@ -102,13 +105,13 @@ const move=p=>{const s=p.ps||[0],k=s.findIndex(v=>Math.abs(v)>=100),v=s[0]||0;re
 function bars(p){const L=p.h.slice(-19),mx=Math.max(8,...L.map(r=>r[PT]));return`<div class="bars" style="--n:${L.length}">${L.map(r=>`<i style="--v:${Math.max(0,r[PT])/mx}"><s>${r[PT]}</s></i>`).join("")}</div><p class="ax"><span>Gameweek ${L[0]?.[0]??""}</span><span>Gameweek ${L.at(-1)?.[0]??""}</span></p>`}
 function games(p){const d=p.t>1,C=[["Min",M],["Pts",PT],...(d?[["Goals",G],["Assists",A]]:[["Let in",12],["Bonus",BN]])];return`<table><thead><tr><th></th>${C.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${[...p.h].reverse().map(r=>{const [c,h]=r[1].split(" ");return`<tr><th><small>${r[0]}</small> ${D.teams[c]?esc(club(c)):esc(r[1])} ${h=="H"?"home":h=="A"?"away":""}</th>${C.map(([,i])=>`<td>${r[i]}</td>`).join("")}</tr>`}).join("")}</tbody></table>`}
 function everything(p){const t=p.tot,f=p.fx[0],r=f&&D.clubs[f[1]][f[2]?"a":"h"],n=NOTE(p.id),src=n&&D.notes.src[n.from||0],b=book(p,"g"),b2=book(p,"a"),own=mine(p.id),[ym,yb,yg]=limit();
- const od=[pub(p,"g")!=null&&["To score",pct(pub(p,"g"))+" "+out(URL.g,"Pundit")],b&&["To score",priced(b)+" "+out(b.u,esc(b.by.startsWith("Median")?"MyFPL median":b.by))],pub(p,"a")!=null&&["To assist",pct(pub(p,"a"))+" "+out(URL.a,"Pundit")],b2&&["To assist",priced(b2)+" "+out(b2.u,esc(b2.by))],csO(p)!=null&&["Clean sheet",csO(p)+"% "+out(URL.cs,"Pundit")],csO(p,1)!=null&&["Clean sheet",csO(p,1)+"% "+out(URL.tool,"Fantasy Tool")]].filter(Boolean);
+ const od=[pub(p,"g")!=null&&["To score",pct(pub(p,"g"))+" "+out(URL.g,"Pundit")],b&&["To score",priced(b)+" "+out(b.u,esc(b.by.startsWith("Median")?"MyFPL median":b.by))],pub(p,"a")!=null&&["To assist",pct(pub(p,"a"))+" "+out(URL.a,"Pundit")],b2&&["To assist",priced(b2)+" "+out(b2.u,esc(b2.by))],csO(p)!=null&&["Clean sheet",csO(p)+"% "+out(URL.cs,"Pundit")],...[["g","To score"],["a","To assist"]].flatMap(([k,t])=>(bet(p,k)||[]).map(([s,x])=>[t,`${pr(x)} <small>${x.toFixed(2)}</small> ${esc(s)}`]))].filter(Boolean);
  const sp=(p.sp||[]).map((x,i)=>x==1||x==2?[["Penalties","Corners","Free kicks"][i],x==1?"First choice":"Second choice"]:null).filter(Boolean);
  return`<header class="hd who"><a class="bk" href="#p-${p.id}" data-back aria-label="Back">${chev}</a>${shirt(p)}<h1>${esc(p.n)}</h1><p>${esc(D.teams[p.c])} ${POS[p.t].toLowerCase()}</p></header><section>
  ${fold("Every game",plural(p.pts,"point"),(p.h.length?bars(p)+games(p):"<p>Not played yet.</p>"),true)}
  ${fold("Goals and assists",`${plural(t[1],"goal")}, ${plural(t[2],"assist")}`,kv([["Scored in",frac(p,G)+" games"],["Assisted in",frac(p,A)+" games"],["Expected goals",f1(t[4])],["Expected assists",f1(t[5])],["Bonus points",t[6]],...sp]))}
  ${p.t<4||inG(p,DC)[0]?fold("Defending",p.t<4?plural(t[3],"clean sheet"):frac(p,DC)+" with defcon",kv([p.t<4&&["Clean sheet in",frac(p,CS)+" games"],p.t>1&&["Defcon points in",frac(p,DC)+" games"]])):""}
- ${fold("Odds",!oddsOn()?"Not read yet":od.length?od[0][0]+" "+od[0][1].split(" ")[0]:"None printed",od.length?kv(od)+`<p>Read ${lo(D.odds.read)}. If ${esc(p.n)} starts.</p>`:`<p>${oddsOn()?"The free sites print only their ten likeliest names.":"Odds are read the day before each deadline."}</p>`)}
+ ${fold("Odds",!oddsOn()?"Not read yet":od.length?od[0][0]+" "+od[0][1].split(" ")[0]:"None printed",od.length?kv(od)+`<p>Read ${lo(D.odds.read)}. If ${esc(p.n)} starts.</p>`:`<p>${booksOn()?"No bookmaker we read has priced this player.":oddsOn()?"The free sites print only their ten likeliest names.":"Odds are read the day before each deadline."}</p>`)}
  ${fold("Next games",f?fx(f):"None",`<div class="fx">${cells(p.fx)}</div>${key}${r?`<p>${esc(D.teams[f[1]])} have let in ${r[2]} and scored ${r[1]} in ${r[0]} ${f[2]?"away":"home"} games.</p>`:""}`)}
  ${fold("Price",m1(p.cost),kv([own&&["You would sell for",m1(D.sq.sell[p.id]??p.cost)],["FPL’s projection",move(p)],["Owned by",p.own+"%"],["Bought this week",big(p.tin)],["Sold this week",big(p.out)]]))}
  ${fold("Fitness and cards",doubt(p)?flagW(p):near(p)?"One yellow from a ban":"Available",kv([["Fitness",doubt(p)?reason(p):"No flag"],p.na&&doubt(p)&&["Reported",at(p.na)],["Yellow cards",p.yc],p.rc&&["Red cards",p.rc],p.yc<ym&&["Ban at",`${ym} yellows by Gameweek ${yg}`]])+`<p>${out(`https://news.google.com/search?q=${encodeURIComponent(`"${p.f}" ${D.teams[p.c]} when:7d`)}&hl=en-GB&gl=GB&ceid=GB:en`,"Search this week’s news")}</p>`)}
@@ -126,8 +129,8 @@ function ranked(){const f=ALL[by],L=pool(),small=who=="team"||who=="watch";
  const R=L.map(p=>[p,f[1](p)]).filter(x=>x[1]!=null).sort((a,b)=>b[1]-a[1]||b[0].pts-a[0].pts),no=L.filter(p=>f[1](p)==null),mx=Math.max(...R.map(x=>x[1]),.0001),wide=R.some(x=>String(f[2](x[0])).length>5);
  return(R.length?`<div class="ck${wide?" wide":""}">${R.slice(0,small?99:show).map(([p,v],i)=>`<a class="cr" href="#p-${p.id}" style="--i:${Math.min(i,16)}">${shirt(p)}<b>${esc(p.n)}</b><span><i style="--v:${Math.max(0,v)/mx}"></i></span><strong>${f[2](p)}</strong></a>`).join("")}</div>`:`<p>${oddsOn()?"None of these players are printed.":"Odds are read the day before each deadline."}</p>`)
  +(!small&&R.length>show?'<button class="btn" data-show>Show more</button>':"")
- +(R.length&&no.length?by=="book"?'<p class="fine">No price found for the others.</p>':by=="score"||by=="assist"?'<p class="fine">Pundit prints only its ten likeliest, so nobody else has a figure.</p>':"":"")
- +`<p class="fine">${f[4]?`From ${out(f[4],f[3])}`:R.slice(0,12).map(([p])=>out(book(p,"g").u,esc(p.n))).join(" ")}${/Pundit|links/.test(f[3])&&D.odds?`, read ${lo(by=="book"&&D.odds.pricesRead||D.odds.read)}`:`, checked ${lo(read())}`}.</p>`}
+ +(R.length&&no.length?by=="book"?'<p class="fine">No price found for the others.</p>':by=="score"||by=="assist"?booksOn()?`<p class="fine">No price: ${small?no.map(p=>esc(p.n)).join(", "):no.length+" players"}.</p>`:'<p class="fine">Pundit prints only its ten likeliest, so nobody else has a figure.</p>':"":"")
+ +(booksOn()&&(by=="score"||by=="assist")?`<p class="fine">${esc([...new Set(R.map(([p])=>chance(p,by=="score"?"g":"a").s))].join(", "))} prices, read ${lo(D.books.read)}. Touch a player for every bookmaker.</p>`:`<p class="fine">${f[4]?`From ${out(f[4],f[3])}`:R.slice(0,12).map(([p])=>out(book(p,"g").u,esc(p.n))).join(" ")}${/Pundit|links/.test(f[3])&&D.odds?`, read ${lo(by=="book"&&D.odds.pricesRead||D.odds.read)}`:`, checked ${lo(read())}`}.</p>`)}
 const compare=()=>`<header class="hd cmp"><a class="bk" href="#team" data-back aria-label="Back">${chev}</a><div>${pick("by",by,Object.entries(FIG).map(([g,o])=>[g,Object.entries(o).map(([k,x])=>[k,x[0]])]),1)}${pick("who",who,[["",Object.entries(WHO).sort((a,b)=>(/^\d/.test(a[0]))-(/^\d/.test(b[0])))]])}</div></header><section id="rank">${ranked()}</section>`;
 // two players side by side, the better figure lit
 let A1=null,B1=null;
@@ -195,7 +198,7 @@ const deadlines=()=>head("Deadlines","UK time")+`<section><a class="btn" href="w
 
 function sources(){const c=D.check,o=D.odds;return head("Sources",`Checked ${lo(read())}`)+`<section><button class="btn" data-fresh>Check again now</button>
  ${fold("Records, prices and flags","FPL",`<p>Every points total, price, flag, fixture and rating is FPL’s own. ${c?`${big(c.facts)} facts matched a second reading ${lo(c.at)}. If one is wrong, the whole update is refused.`:""}</p><p>${out(URL.fpl,"Player records")} ${out(URL.fix,"Fixtures")}</p><p>Records run to Gameweek ${D.done}. Expected goals and assists are measured by Opta. Flags, ratings and price projections are FPL’s judgement.</p>`)}
- ${fold("Odds",o?at(o.read):"Not read yet",`<p>Shown exactly as each page printed them.</p><p>${out(URL.g,"Pundit, scorers and assists")} ${out(URL.cs,"Pundit, clean sheets")} ${out(URL.tool,"Fantasy Tool, clean sheets")}</p>${o?.prices?`<p>Bookmaker prices: ${[...new Map(o.prices.map(x=>[x.u,x])).values()].map(x=>out(x.u,esc(P[x.id]?.n||x.by))).join(" ")}</p>`:""}<p>Pundit prints only its ten likeliest scorers and assisters. Odds move, so a page may have changed since${o?.dated?`. Its scorer page was dated ${esc(o.dated)}`:""}.</p>`)}
+ ${fold("Odds",o?at(o.read):"Not read yet",`<p>Shown exactly as each page printed them.</p><p>${out(URL.g,"Pundit, scorers and assists")} ${out(URL.cs,"Pundit, clean sheets")}</p>${D.books?`<p>Every bookmaker’s price comes through ${out(URL.api,"The Odds API")}, read ${lo(D.books.read)}. The percentage is 100 divided by the price, which includes the bookmaker’s margin. ${Object.keys(D.books.p).length} players are priced.</p>`:""}${o?.prices?`<p>Bookmaker prices: ${[...new Map(o.prices.map(x=>[x.u,x])).values()].map(x=>out(x.u,esc(P[x.id]?.n||x.by))).join(" ")}</p>`:""}<p>Pundit prints only its ten likeliest scorers and assisters. Odds move, so a page may have changed since${o?.dated?`. Its scorer page was dated ${esc(o.dated)}`:""}.</p>`)}
  ${fold("Quotes",D.notes?at(D.notes.read):"None yet",(D.notes?.src||[]).map(([t,u])=>`<p>${out(u,esc(t))}</p>`).join("")||"<p>Read before each deadline.</p>")}
  ${LOG.length?fold("Every check",hm(LOG[0].at),LOG.slice(0,24).map(e=>row(at(e.at),e.ok?(e.ch||[]).length?plural(e.ch.length,"change"):"No change":"Refused, kept the last good one")).join("")):""}
  <p class="fine">Floodlit makes no predictions and recommends nobody.</p></section>`}

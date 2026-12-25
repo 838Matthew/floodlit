@@ -31,8 +31,9 @@ function verify(d,o,was,play,now=Date.now()){
   if(d.start.length!=11||d.start.some(i=>!d.sq.ids.includes(i))||!d.start.includes(d.sq.cap)||!d.start.includes(d.sq.vice))w.push("the eleven or its captains");const h=o.hist.current.at(play&&o.hist.current.at(-1).event>=d.gw?-2:-1);if(h&&(h.total_points!=d.total||h.overall_rank!=d.rank))w.push("total points or rank");item("team",32,w)}
  // a price moves by 0.1 a day at most
  if(was&&was.players){const A=Object.fromEntries(was.players.map(p=>[p.id,p])),days=Math.ceil((now-Date.parse(was.flags||was.read))/864e5)+1,w=d.players.filter(p=>A[p.id]&&Math.abs(A[p.id].cost-p.cost)>days).map(p=>p.n);item("jumps",d.players.length,w)}
- // published odds: the two sites must agree within eight points, for all 20 clubs, and be no older than five days
- if(d.odds){const w=[],c=Object.values(d.odds.cs);if(c.length!=20||c.some(v=>v.length!=2||v.some(x=>!(x>=2&&x<=80))))w.push("the clean sheet list");if(c.some(v=>Math.abs(v[0]-v[1])>8))w.push("the two sites disagree");if(d.odds.p.length<10||d.odds.p.some(x=>!E[x[0]]||!(x[2]>.02&&x[2]<.9)))w.push("the scorer list");if((d.odds.prices||[]).some(x=>!E[x.id]||!/^(\d+\/\d+|[+-]\d{3,}|\d{1,2}%)$/.test(x.p)||!/^https:\/\//.test(x.u)))w.push("the bookmakers' prices");item("odds",c.length*2+d.odds.p.length+(d.odds.prices||[]).length,w);if((now-Date.parse(d.odds.read))/864e5>5)items.push(["oddsold",0,1])}
+ // published odds: all 20 clubs, and no older than five days
+ if(d.odds){const w=[],c=Object.values(d.odds.cs);if(c.length!=20||c.some(v=>v.length!=1||v.some(x=>!(x>=2&&x<=80))))w.push("the clean sheet list");if(d.odds.p.length<10||d.odds.p.some(x=>!E[x[0]]||!(x[2]>.02&&x[2]<.9)))w.push("the scorer list");if((d.odds.prices||[]).some(x=>!E[x.id]||!/^(\d+\/\d+|[+-]\d{3,}|\d{1,2}%)$/.test(x.p)||!/^https:\/\//.test(x.u)))w.push("the bookmakers' prices");item("odds",c.length+d.odds.p.length+(d.odds.prices||[]).length,w);if((now-Date.parse(d.odds.read))/864e5>5)items.push(["oddsold",0,1])}
+ if(d.books){const L=Object.entries(d.books.p),w=[];if(L.some(([i,v])=>!E[i]||Object.values(v).some(x=>!x.length||x.some(y=>!(y[1]>1&&y[1]<=1001)))))w.push("the bookmakers' list");item("odds",L.length,w)}
  return{ok:!bad.length,bad,check:{at:new Date(now).toISOString(),facts,items}};
 }
 module.exports={verify,buys,sellAt};

@@ -35,7 +35,7 @@ const H1=g=>Object.fromEntries(JSON.parse(fs.readFileSync(RAW+"live"+g+".json"))
 function card(was,b,ev,S){const old=((was&&was.cards)||[]).filter(c=>c.v==2);if(old.some(c=>c.gw==ev.id))return old;
  const k=JSON.parse(fs.readFileSync(RAW+`entry_${id}_event_${ev.id}_picks.json`));return[{v:2,gw:ev.id,you:k.entry_history.points-(k.entry_history.event_transfers_cost||0),avg:ev.average_entry_score,p:k.picks.map(p=>[p.element,S[p.element]?.total_points||0,p.multiplier,S[p.element]?.minutes||0])},...old].slice(0,22)}
 // Everything is built first, then checked against a second reading of the official game. Only a copy that passes is kept.
-const {verify,buys,sellAt}=require("./verify.js"),cfg=JSON.parse(fs.readFileSync(__dirname+"/team.json"));
+const {books}=require("./books.js"),{verify,buys,sellAt}=require("./verify.js"),cfg=JSON.parse(fs.readFileSync(__dirname+"/team.json"));
 async function again(d,done){const [b,f,picks,hist,transfers]=[await get("bootstrap-static/"),await get("fixtures/"),await get(`entry/${id}/event/${done}/picks/`),await get(`entry/${id}/history/`),await get(`entry/${id}/transfers/`)];return{b,f,picks,hist,transfers,override:cfg.override}}
 // the official facts about every player, put in last so they are seconds old when they are checked
 function factsIn(d,b){const E=Object.fromEntries(b.elements.map(e=>[e.id,e])),sn=Object.fromEntries(b.teams.map(t=>[t.id,t.short_name]));d.players=d.players.filter(p=>E[p.id]);
@@ -58,7 +58,7 @@ async function make(was){
 let GOOD=null; // the last copy that passed, put back if this one fails
 (async()=>{const was=await old("data.json")||JSON.parse(fs.readFileSync(OUT)),log=await old("log.json");if(log)fs.writeFileSync(LOG,JSON.stringify(log));if(was.v==2&&was.read>JSON.parse(fs.readFileSync(OUT)).read)fs.writeFileSync(OUT,JSON.stringify(was));
  GOOD=fs.readFileSync(OUT);fs.mkdirSync(RAW,{recursive:true});
- for(let k=0;;k++){const m=await make(was),v=verify(m.d,await again(m.d,m.done),was,m.play); // a price can change between the two readings, so a miss is tried once more from the start
+ let P=was.books;for(let k=0;;k++){const m=await make(was);m.d.books=P=await books(P,m.d);const v=verify(m.d,await again(m.d,m.done),was,m.play); // a price can change between the two readings, so a miss is tried once more from the start
   if(v.ok){m.d.check=v.check;fs.writeFileSync(OUT,JSON.stringify(m.d));note({ok:1,...(m.play?{play:1}:{}),n:v.check.facts,ch:changes(was,m.d)});return console.log("checked",v.check.facts,"facts",JSON.stringify(v.check.items))}
   console.log("did not match:",v.bad.join(" | "));fs.writeFileSync(OUT,GOOD);if(k>=(m.play?2:1))throw Object.assign(Error("the second reading did not match"),{why:"match"});await wait(5000)}
 })().catch(e=>{console.error("STOPPED, the old numbers stay:",e.message);if(GOOD)fs.writeFileSync(OUT,GOOD);note({ok:0,...(e.why?{why:e.why}:{})})});

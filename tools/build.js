@@ -7,7 +7,7 @@ const cfg=JSON.parse(fs.readFileSync(__dirname+"/team.json")),sn=Object.fromEntr
 const fh=R(`entry_${cfg.entry}_history`).chips.some(c=>c.name=="freehit"&&c.event==done),from=fh?done-1:done,picks=R(`entry_${cfg.entry}_event_${from}_picks`);picks.entry_history.event=done;
 const sq=FL.squad({boot:b,picks,transfers:R(`entry_${cfg.entry}_transfers`),history:R(`entry_${cfg.entry}_history`),override:cfg.override});
 const ov=cfg.override&&cfg.override.after==done?cfg.override:null,start=ov&&ov.start?ov.start:picks.picks.slice(0,11).map(p=>p.element);sq.made=ov?ov.moves.length:0;if(ov&&ov.cap){sq.cap=ov.cap;sq.vice=ov.vice}
-// published odds, exactly as each site printed them: outside/marketNN.txt is "club, Fantasy Football Pundit, TheFantasyTool"
+// published odds, exactly as each site printed them: outside/marketNN.txt is "club, Fantasy Football Pundit"
 const X=n=>fs.readFileSync(__dirname+"/outside/"+n,"utf8"),has=n=>fs.existsSync(__dirname+"/outside/"+n);
 const odds=has("market"+gw+".txt")&&has("scorers"+gw+".json")?{cs:Object.fromEntries(X("market"+gw+".txt").trim().split("\n").map(l=>[l.slice(0,3),l.slice(4).trim().split(/\s+/).map(Number)])),p:JSON.parse(X("scorers"+gw+".json")),prices:has("prices"+gw+".json")?JSON.parse(X("prices"+gw+".json")):[],dated:JSON.parse(X("read.json")).dated,pricesRead:JSON.parse(X("read.json")).prices,read:JSON.parse(X("read.json")).read}:null;
 // every club's results so far, at home and away: [played, scored, let in, clean sheets]

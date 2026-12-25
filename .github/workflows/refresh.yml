@@ -43,6 +43,8 @@ jobs:
         with:
           node-version: 22
       - name: Read the official game
+        env:
+          ODDS_KEY: ${{ secrets.ODDS_KEY }}
         run: node tools/refresh.js
       - name: Keep a copy in the repository once a day
         if: github.event_name == 'schedule'
