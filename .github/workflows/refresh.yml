@@ -51,10 +51,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          new=$(node -p 'const b=require("./data.json").books;b&&Date.now()-Date.parse(b.read)<6e5?1:0')
+          new=$(node -p 'const b=require("./data.json").books;b&&Date.now()-Date.parse(b.read)<3e6?1:0')
           [ "$new" = 0 ] && [ $(( $(date +%s) - $(git log -1 --format=%ct -- data.json) )) -lt 72000 ] && exit 0
-          git add data.json log.json
-          git diff --cached --quiet || (git commit -m "Refresh the numbers" && git pull --rebase && git push)
+          git add data.json deadlines.ics
+          git diff --cached --quiet || (git commit -m "Refresh the numbers" && git pull --rebase --autostash && git push)
       - run: mkdir _site && cp -r *.html *.css *.js *.json *.ics *.webmanifest img s fonts icons _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
