@@ -46,12 +46,13 @@ jobs:
         env:
           ODDS_KEY: ${{ secrets.ODDS_KEY }}
         run: node tools/refresh.js
-      - name: Keep a copy in the repository once a day
-        if: github.event_name == 'schedule'
+      - name: Keep a copy in the repository once a day, and whenever prices are read
+        if: github.event_name != 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          [ $(( $(date +%s) - $(git log -1 --format=%ct -- data.json) )) -lt 72000 ] && exit 0
+          new=$(node -p 'const b=require("./data.json").books;b&&Date.now()-Date.parse(b.read)<6e5?1:0')
+          [ "$new" = 0 ] && [ $(( $(date +%s) - $(git log -1 --format=%ct -- data.json) )) -lt 72000 ] && exit 0
           git add data.json log.json
           git diff --cached --quiet || (git commit -m "Refresh the numbers" && git pull --rebase && git push)
       - run: mkdir _site && cp -r *.html *.css *.js *.json *.ics *.webmanifest img s fonts icons _site/
