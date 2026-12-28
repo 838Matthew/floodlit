@@ -1,16 +1,70 @@
 {
  "gw": 18,
- "read": "2026-12-28T09:13:26Z",
+ "read": "2026-12-28T16:31:01.033Z",
  "items": [
-  {"id": 411, "who": "Enzo Maresca", "q": ["We need to think about giving him some rest, for sure. I don't know when."], "n": "Said on 23 December, before Newcastle.", "from": 0},
-  {"id": 165, "who": "Xabi Alonso", "q": ["He felt something on the knee, so we need to wait.", "It's too early to tell and we have a couple of days before the next game."], "from": 1},
-  {"id": 366, "who": "Andoni Iraola", "q": ["Flo [Wirtz] is on the bench but he couldn't even train yesterday, so we hope he has recovered"], "n": "Said on 26 December, before Hull.", "from": 2},
-  {"id": 183, "who": "Frank Lampard", "q": ["He's got bad bone bruising on his shoulder, the operated shoulder, he's had a very difficult week", "He hasn't trained properly this week really at all."], "from": 3}
+  {
+   "id": 411,
+   "who": "Enzo Maresca, about his players in general",
+   "q": [
+    "We need to think about resting players for sure because they cannot play every game"
+   ],
+   "from": 4
+  },
+  {
+   "id": 411,
+   "who": "Enzo Maresca",
+   "q": [
+    "We need to think about giving him some rest, for sure. I don't know when."
+   ],
+   "from": 0
+  },
+  {
+   "id": 165,
+   "who": "Xabi Alonso",
+   "q": [
+    "He felt something on the knee, so we need to wait.",
+    "It's too early to tell and we have a couple of days before the next game."
+   ],
+   "from": 1
+  },
+  {
+   "id": 366,
+   "who": "Andoni Iraola",
+   "q": [
+    "Flo [Wirtz] is on the bench but he couldn't even train yesterday, so we hope he has recovered"
+   ],
+   "from": 2
+  },
+  {
+   "id": 183,
+   "who": "Frank Lampard",
+   "q": [
+    "He's got bad bone bruising on his shoulder, the operated shoulder, he's had a very difficult week",
+    "He hasn't trained properly this week really at all."
+   ],
+   "from": 3
+  }
  ],
  "src": [
-  ["The Mag, 23 December", "https://www.themag.co.uk/2026/12/enzo-maresca-newcastle-united-erling-haaland/"],
-  ["Dave, 28 December", "https://dave.sport/daily-talking-points/chelsea-talking-points-28-december-2026/"],
-  ["Fantasy Football Scout, 27 December", "https://fantasyfootballscout.co.uk/2026/12/27/fpl-notes-wirtz-gakpo-barcola-updates-more-isak-woe"],
-  ["Fantasy Football Scout, 27 December", "https://www.fantasyfootballscout.co.uk/2026/12/27/fpl-notes-pedro-injury-latest-will-rudoni-be-fit-for-gameweek-18"]
+  [
+   "The Mag, 23 December",
+   "https://www.themag.co.uk/2026/12/enzo-maresca-newcastle-united-erling-haaland/"
+  ],
+  [
+   "Dave, 28 December",
+   "https://dave.sport/daily-talking-points/chelsea-talking-points-28-december-2026/"
+  ],
+  [
+   "Fantasy Football Scout, 27 December",
+   "https://fantasyfootballscout.co.uk/2026/12/27/fpl-notes-wirtz-gakpo-barcola-updates-more-isak-woe"
+  ],
+  [
+   "Fantasy Football Scout, 27 December",
+   "https://www.fantasyfootballscout.co.uk/2026/12/27/fpl-notes-pedro-injury-latest-will-rudoni-be-fit-for-gameweek-18"
+  ],
+  [
+   "AOL, 28 December",
+   "https://www.aol.co.uk/articles/man-city-training-footage-sparks-150519000.html"
+  ]
  ]
 }
